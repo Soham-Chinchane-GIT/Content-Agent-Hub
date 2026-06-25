@@ -3,20 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Multi-Agent AI Content Marketing Studio API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: projects
+    description: Project management
+  - name: platforms
+    description: Platform and content-type configuration
+  - name: generation
+    description: AI content generation jobs
+  - name: assets
+    description: Generated content assets
+  - name: dashboard
+    description: Dashboard summary and analytics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +34,942 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Projects ────────────────────────────────────────────────────────────────
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Platform Configuration ──────────────────────────────────────────────────
+
+  /projects/{id}/platforms:
+    get:
+      operationId: getProjectPlatforms
+      tags: [platforms]
+      summary: Get platform configurations for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Platform configurations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformConfig"
+
+    put:
+      operationId: setProjectPlatforms
+      tags: [platforms]
+      summary: Set platform configurations for a project (replaces all)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformConfigSet"
+      responses:
+        "200":
+          description: Updated platform configurations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformConfig"
+
+  # ─── Generation Jobs ─────────────────────────────────────────────────────────
+
+  /projects/{id}/generate:
+    post:
+      operationId: startGeneration
+      tags: [generation]
+      summary: Start AI content generation for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerationRequest"
+      responses:
+        "202":
+          description: Generation job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+        "404":
+          description: Not found
+
+  /projects/{id}/jobs:
+    get:
+      operationId: listProjectJobs
+      tags: [generation]
+      summary: List generation jobs for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GenerationJob"
+
+  /jobs/{jobId}:
+    get:
+      operationId: getJob
+      tags: [generation]
+      summary: Get generation job status
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+        "404":
+          description: Not found
+
+  # ─── Assets ──────────────────────────────────────────────────────────────────
+
+  /projects/{id}/assets:
+    get:
+      operationId: listProjectAssets
+      tags: [assets]
+      summary: List all assets for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+
+  /assets/{assetId}:
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: Get asset by ID
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateAsset
+      tags: [assets]
+      summary: Update asset content or approval status
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetUpdate"
+      responses:
+        "200":
+          description: Updated asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteAsset
+      tags: [assets]
+      summary: Delete an asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /assets/{assetId}/regenerate:
+    post:
+      operationId: regenerateAsset
+      tags: [assets]
+      summary: Regenerate a specific asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateInput"
+      responses:
+        "202":
+          description: Regeneration started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "404":
+          description: Not found
+
+  /assets/{assetId}/approve:
+    post:
+      operationId: approveAsset
+      tags: [assets]
+      summary: Approve an asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+  /assets/{assetId}/reject:
+    post:
+      operationId: rejectAsset
+      tags: [assets]
+      summary: Reject an asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectInput"
+      responses:
+        "200":
+          description: Rejected asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+  # ─── Bulk Approval ───────────────────────────────────────────────────────────
+
+  /projects/{id}/assets/approve-all:
+    post:
+      operationId: approveAllAssets
+      tags: [assets]
+      summary: Approve all pending assets for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Count of approved assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkActionResult"
+
+  # ─── Download ────────────────────────────────────────────────────────────────
+
+  /projects/{id}/download:
+    get:
+      operationId: downloadProject
+      tags: [assets]
+      summary: Download all approved assets as ZIP
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: ZIP file
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+
+  /assets/{assetId}/download:
+    get:
+      operationId: downloadAsset
+      tags: [assets]
+      summary: Download a single asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset file or text content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+  # ─── Dashboard ───────────────────────────────────────────────────────────────
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get overall dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /projects/{id}/summary:
+    get:
+      operationId: getProjectSummary
+      tags: [dashboard]
+      summary: Get summary stats for a specific project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSummary"
+        "404":
+          description: Not found
+
+  /projects/{id}/campaign-brief:
+    get:
+      operationId: getCampaignBrief
+      tags: [projects]
+      summary: Get the AI-generated campaign brief for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign brief
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignBrief"
+        "404":
+          description: Not found or not yet generated
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ─── Project ────────────────────────────────────────────────────────────────
+
+    Project:
+      type: object
+      required:
+        - id
+        - name
+        - productName
+        - productDescription
+        - industry
+        - targetAudience
+        - country
+        - language
+        - brandTone
+        - marketingGoal
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        productName:
+          type: string
+        productDescription:
+          type: string
+        websiteUrl:
+          type: ["string", "null"]
+        industry:
+          type: string
+        targetAudience:
+          type: string
+        country:
+          type: string
+        language:
+          type: string
+        brandTone:
+          type: string
+        marketingGoal:
+          type: string
+        imageStyle:
+          type: ["string", "null"]
+        videoStyle:
+          type: ["string", "null"]
+        productImageUrl:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        brandAssetUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, generating, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectInput:
+      type: object
+      required:
+        - name
+        - productName
+        - productDescription
+        - industry
+        - targetAudience
+        - country
+        - language
+        - brandTone
+        - marketingGoal
+      properties:
+        name:
+          type: string
+          minLength: 1
+        productName:
+          type: string
+          minLength: 1
+        productDescription:
+          type: string
+          minLength: 1
+        websiteUrl:
+          type: string
+        industry:
+          type: string
+        targetAudience:
+          type: string
+        country:
+          type: string
+        language:
+          type: string
+        brandTone:
+          type: string
+        marketingGoal:
+          type: string
+        imageStyle:
+          type: string
+        videoStyle:
+          type: string
+
+    ProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        productName:
+          type: string
+        productDescription:
+          type: string
+        websiteUrl:
+          type: string
+        industry:
+          type: string
+        targetAudience:
+          type: string
+        country:
+          type: string
+        language:
+          type: string
+        brandTone:
+          type: string
+        marketingGoal:
+          type: string
+        imageStyle:
+          type: string
+        videoStyle:
+          type: string
+        status:
+          type: string
+
+    # ─── Platform Config ─────────────────────────────────────────────────────────
+
+    PlatformConfig:
+      type: object
+      required: [id, projectId, platform, contentTypes, createdAt]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        platform:
+          type: string
+          enum:
+            - instagram
+            - facebook
+            - whatsapp
+            - linkedin
+            - twitter
+            - threads
+            - tiktok
+            - youtube_shorts
+            - pinterest
+        contentTypes:
+          type: array
+          items:
+            type: string
+            enum: [caption, hashtags, image, video]
+        createdAt:
+          type: string
+          format: date-time
+
+    PlatformConfigSet:
+      type: object
+      required: [platforms]
+      properties:
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformEntry"
+
+    PlatformEntry:
+      type: object
+      required: [platform, contentTypes]
+      properties:
+        platform:
+          type: string
+        contentTypes:
+          type: array
+          items:
+            type: string
+
+    # ─── Generation Job ──────────────────────────────────────────────────────────
+
+    GenerationJob:
+      type: object
+      required: [id, projectId, status, progress, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        status:
+          type: string
+          enum: [queued, running, completed, failed]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        currentAgent:
+          type: ["string", "null"]
+        agentLog:
+          type: array
+          items:
+            type: string
+        errorMessage:
+          type: ["string", "null"]
+        totalAssets:
+          type: integer
+        completedAssets:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    GenerationRequest:
+      type: object
+      properties:
+        forceRegenerate:
+          type: boolean
+
+    # ─── Asset ───────────────────────────────────────────────────────────────────
+
+    Asset:
+      type: object
+      required:
+        - id
+        - projectId
+        - platform
+        - contentType
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        jobId:
+          type: ["integer", "null"]
+        platform:
+          type: string
+        contentType:
+          type: string
+          enum: [caption, hashtags, image, video]
+        status:
+          type: string
+          enum: [generating, pending_review, approved, rejected]
+        textContent:
+          type: ["string", "null"]
+        fileUrl:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        promptUsed:
+          type: ["string", "null"]
+        qualityScore:
+          type: ["number", "null"]
+        qualityFeedback:
+          type: ["string", "null"]
+        widthPx:
+          type: ["integer", "null"]
+        heightPx:
+          type: ["integer", "null"]
+        durationSecs:
+          type: ["number", "null"]
+        rejectionReason:
+          type: ["string", "null"]
+        metadata:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AssetUpdate:
+      type: object
+      properties:
+        textContent:
+          type: string
+        status:
+          type: string
+        rejectionReason:
+          type: string
+
+    RegenerateInput:
+      type: object
+      properties:
+        customPrompt:
+          type: string
+
+    RejectInput:
+      type: object
+      properties:
+        reason:
+          type: string
+
+    BulkActionResult:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+
+    # ─── Campaign Brief ──────────────────────────────────────────────────────────
+
+    CampaignBrief:
+      type: object
+      required: [projectId, keySellingPoints, targetPersona, campaignAngle, emotionalTriggers, cta, platformStrategies]
+      properties:
+        projectId:
+          type: integer
+        keySellingPoints:
+          type: array
+          items:
+            type: string
+        targetPersona:
+          type: string
+        campaignAngle:
+          type: string
+        emotionalTriggers:
+          type: array
+          items:
+            type: string
+        cta:
+          type: string
+        platformStrategies:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformStrategy"
+        generatedAt:
+          type: string
+          format: date-time
+
+    PlatformStrategy:
+      type: object
+      required: [platform, messagingAngle, contentHints]
+      properties:
+        platform:
+          type: string
+        messagingAngle:
+          type: string
+        contentHints:
+          type: string
+
+    # ─── Dashboard ───────────────────────────────────────────────────────────────
+
+    DashboardSummary:
+      type: object
+      required:
+        - totalProjects
+        - activeProjects
+        - totalAssets
+        - approvedAssets
+        - pendingAssets
+        - rejectedAssets
+        - recentProjects
+        - assetsByPlatform
+      properties:
+        totalProjects:
+          type: integer
+        activeProjects:
+          type: integer
+        totalAssets:
+          type: integer
+        approvedAssets:
+          type: integer
+        pendingAssets:
+          type: integer
+        rejectedAssets:
+          type: integer
+        recentProjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        assetsByPlatform:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformAssetCount"
+
+    PlatformAssetCount:
+      type: object
+      required: [platform, count, approved]
+      properties:
+        platform:
+          type: string
+        count:
+          type: integer
+        approved:
+          type: integer
+
+    ProjectSummary:
+      type: object
+      required:
+        - projectId
+        - totalAssets
+        - approvedAssets
+        - pendingAssets
+        - rejectedAssets
+        - assetsByPlatform
+        - assetsByContentType
+        - lastJobStatus
+      properties:
+        projectId:
+          type: integer
+        totalAssets:
+          type: integer
+        approvedAssets:
+          type: integer
+        pendingAssets:
+          type: integer
+        rejectedAssets:
+          type: integer
+        assetsByPlatform:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformAssetCount"
+        assetsByContentType:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentTypeCount"
+        lastJobStatus:
+          type: ["string", "null"]
+
+    ContentTypeCount:
+      type: object
+      required: [contentType, count]
+      properties:
+        contentType:
+          type: string
+        count:
+          type: integer
