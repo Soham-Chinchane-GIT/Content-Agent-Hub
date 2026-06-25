@@ -82,32 +82,19 @@ async function callOpenRouter(messages: any[], model = TEXT_MODEL, temperature =
   return data.choices?.[0]?.message?.content || "";
 }
 
-async function generateImage(prompt: string, size: string = "1024x1024"): Promise<string | null> {
+async function generateImage(prompt: string, width = 1024, height = 1024): Promise<string | null> {
   try {
-    // Use OpenRouter-compatible image generation via DALL-E proxy
-    const res = await fetch(`${OPENROUTER_BASE_URL}/images/generations`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: IMAGE_MODEL,
-        prompt,
-        size,
-        n: 1,
-      }),
-    });
-
+    // Use Pollinations.ai — free, no API key required
+    const encoded = encodeURIComponent(prompt.slice(0, 500));
+    const seed = Math.floor(Math.random() * 999999);
+    const url = `https://image.pollinations.ai/prompt/${encoded}?width=${width}&height=${height}&seed=${seed}&nologo=true&enhance=true`;
+    // Verify the URL resolves by doing a HEAD request
+    const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(20000) });
     if (!res.ok) {
-      const text = await res.text();
-      logger.warn({ error: text }, "Image generation failed via OpenRouter");
-      // Fallback: generate a placeholder URL
+      logger.warn({ status: res.status }, "Pollinations image check failed");
       return null;
     }
-
-    const data = (await res.json()) as any;
-    return data.data?.[0]?.url || null;
+    return url;
   } catch (err) {
     logger.warn({ err }, "Image generation error");
     return null;
@@ -128,7 +115,7 @@ async function updateJobProgress(jobId: number, progress: number, currentAgent?:
   await db
     .update(generationJobsTable)
     .set({
-      progress: Math.min(100, Math.max(0, progress)),
+      progress: Math.round(Math.min(100, Math.max(0, progress))),
       currentAgent: currentAgent || job.currentAgent,
       agentLog: logs,
     })
@@ -320,22 +307,26 @@ Return ONLY the image generation prompt, vivid and detailed, 2-3 sentences.`;
 
 // ─── Agent 6: Image Generation Agent ───
 async function agentImage(prompt: string, platform: string): Promise<string | null> {
-  const size = platform === "instagram" || platform === "whatsapp"
-    ? "1024x1024"
-    : platform === "facebook" || platform === "linkedin"
-    ? "1792x1024"
-    : platform === "pinterest"
-    ? "1024x1792"
-    : "1024x1024";
-
-  return await generateImage(prompt, size);
+  const dims: Record<string, [number, number]> = {
+    instagram: [1080, 1080],
+    whatsapp: [1080, 1080],
+    facebook: [1200, 630],
+    linkedin: [1200, 627],
+    twitter: [1600, 900],
+    pinterest: [1000, 1500],
+    tiktok: [1080, 1920],
+    youtube_shorts: [1080, 1920],
+    threads: [1080, 1350],
+  };
+  const [w, h] = dims[platform] || [1024, 1024];
+  return await generateImage(prompt, w, h);
 }
 
 // ─── Agent 7: Video Generation Agent ───
 async function agentVideo(prompt: string, platform: string): Promise<string | null> {
-  // For now, we generate an image as a video placeholder
-  // Real video generation would integrate with Runway, Pika, or similar
-  return await generateImage(prompt, "1024x1024");
+  // Generate a cinematic still as a video thumbnail/placeholder
+  const videoPrompt = `${prompt} Cinematic frame, film still, high quality`;
+  return await generateImage(videoPrompt, 1280, 720);
 }
 
 // ─── Agent 8: Quality Review Agent ───

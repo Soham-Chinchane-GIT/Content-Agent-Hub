@@ -155,7 +155,13 @@ export default function CreateProject() {
           body: JSON.stringify({ platforms: platformsPayload }),
         });
       }
-      toast.success("Project created! Starting generation...");
+      // Start AI generation
+      await fetch(`/api/projects/${projectId}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forceRegenerate: false }),
+      });
+      toast.success("Project created! AI agents are generating your content...");
       setLocation(`/projects/${projectId}`);
     } catch (e: any) {
       toast.error(e.message || "Failed to create project");

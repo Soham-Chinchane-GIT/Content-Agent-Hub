@@ -25,7 +25,6 @@ import {
   Type,
   Hash,
   Clapperboard,
-  Filter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,7 +50,8 @@ export default function ReviewPage() {
   const [match, params] = useRoute("/projects/:id/review");
   const id = match ? parseInt(params.id, 10) : 0;
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [editingAsset, setEditingAsset] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
   const [rejectAsset, setRejectAsset] = useState<number | null>(null);
@@ -126,22 +126,27 @@ export default function ReviewPage() {
     }
   };
 
-  const grouped = assets?.reduce((acc, a) => {
+  // Collect unique platforms
+  const allPlatforms = [...new Set((assets || []).map((a) => a.platform))];
+
+  // Filter assets by both status and platform
+  const filteredAssets = (assets || []).filter((a) => {
+    const statusOk =
+      statusFilter === "all" ||
+      (statusFilter === "pending" && a.status === "pending_review") ||
+      (statusFilter === "approved" && a.status === "approved") ||
+      (statusFilter === "rejected" && a.status === "rejected");
+    const platformOk = platformFilter === "all" || a.platform === platformFilter;
+    return statusOk && platformOk;
+  });
+
+  // Group by platform/contentType
+  const grouped = filteredAssets.reduce((acc, a) => {
     const key = `${a.platform}-${a.contentType}`;
-    if (!acc[key]) acc[key] = { platform: a.platform, contentType: a.contentType, assets: [] };
+    if (!acc[key]) acc[key] = { platform: a.platform, contentType: a.contentType, assets: [] as typeof filteredAssets };
     acc[key].assets.push(a);
     return acc;
-  }, {} as Record<string, { platform: string; contentType: string; assets: typeof assets }>);
-
-  const filtered =
-    filter === "all"
-      ? grouped
-      : Object.entries(grouped || {}).reduce((acc, [k, v]) => {
-          if (acc && filter === "pending" && v.assets.some((a) => a.status === "pending_review")) acc[k] = v;
-          if (acc && filter === "approved" && v.assets.some((a) => a.status === "approved")) acc[k] = v;
-          if (acc && filter === "rejected" && v.assets.some((a) => a.status === "rejected")) acc[k] = v;
-          return acc;
-        }, {} as typeof grouped);
+  }, {} as Record<string, { platform: string; contentType: string; assets: typeof filteredAssets }>);
 
   return (
     <div className="space-y-5">
@@ -153,23 +158,56 @@ export default function ReviewPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
-            {(["all", "pending", "approved", "rejected"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1 rounded text-xs transition-colors ${
-                  filter === f ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
           <Button size="sm" variant="outline" onClick={handleApproveAll}>
             <Check className="w-4 h-4 mr-1" />
             Approve All
           </Button>
+        </div>
+      </div>
+
+      {/* Platform filter tabs */}
+      {allPlatforms.length > 1 && (
+        <div className="flex items-center gap-1 flex-wrap">
+          <span className="text-xs text-muted-foreground mr-1">Platform:</span>
+          <div className="flex items-center gap-1 bg-muted rounded-md p-0.5 flex-wrap">
+            <button
+              onClick={() => setPlatformFilter("all")}
+              className={`px-3 py-1 rounded text-xs transition-colors ${
+                platformFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              }`}
+            >
+              All
+            </button>
+            {allPlatforms.map((p) => (
+              <button
+                key={p}
+                onClick={() => setPlatformFilter(p)}
+                className={`px-3 py-1 rounded text-xs transition-colors capitalize ${
+                  platformFilter === p ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                {p.replace(/_/g, " ")}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Status filter tabs */}
+      <div className="flex items-center gap-1 flex-wrap">
+        <span className="text-xs text-muted-foreground mr-1">Status:</span>
+        <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+          {(["all", "pending", "approved", "rejected"] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setStatusFilter(f)}
+              className={`px-3 py-1 rounded text-xs transition-colors ${
+                statusFilter === f ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              }`}
+            >
+              {f}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -179,14 +217,14 @@ export default function ReviewPage() {
             <div key={i} className="h-32 bg-muted rounded-lg animate-pulse" />
           ))}
         </div>
-      ) : !filtered || Object.keys(filtered).length === 0 ? (
+      ) : Object.keys(grouped).length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Sparkles className="w-10 h-10 mx-auto mb-3 opacity-50" />
           <p>No assets to review. Generate content first.</p>
         </div>
       ) : (
         <div className="space-y-6">
-          {Object.entries(filtered).map(([key, group]) => {
+          {Object.entries(grouped).map(([key, group]) => {
             const Icon = contentTypeIcons[group.contentType] || Type;
             return (
               <div key={key} className="space-y-2">
