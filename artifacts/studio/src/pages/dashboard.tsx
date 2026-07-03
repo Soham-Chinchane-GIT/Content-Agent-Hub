@@ -1,7 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { useGetDashboardSummary } from "@workspace/api-client-react";
-import { useListProjects } from "@workspace/api-client-react";
+import { useGetDashboardSummary, useListProjects } from "@/lib/api-hooks";
 import {
   FolderOpen,
   FileCheck,

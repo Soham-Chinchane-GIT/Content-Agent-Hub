@@ -9,7 +9,7 @@ import {
   useGetCampaignBrief,
   useStartGeneration,
   useListProjectAssets,
-} from "@workspace/api-client-react";
+} from "@/lib/api-hooks";
 import {
   ArrowLeft,
   Sparkles,

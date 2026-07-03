@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { useCreateProject } from "@workspace/api-client-react";
+import { useCreateProject } from "@/lib/api-hooks";
 import {
   ChevronRight,
   ChevronLeft,

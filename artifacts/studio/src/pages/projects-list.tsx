@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { useListProjects } from "@workspace/api-client-react";
+import { useListProjects } from "@/lib/api-hooks";
 import {
   FolderOpen,
   Search,

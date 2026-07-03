@@ -5,7 +5,7 @@ import {
   useGetProject,
   useApproveAsset,
   getListProjectAssetsQueryKey,
-} from "@workspace/api-client-react";
+} from "@/lib/api-hooks";
 import {
   Download,
   FileArchive,

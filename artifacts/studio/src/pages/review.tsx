@@ -14,7 +14,7 @@ import {
   getListProjectAssetsQueryKey,
   getGetProjectSummaryQueryKey,
   getGetProjectQueryKey,
-} from "@workspace/api-client-react";
+} from "@/lib/api-hooks";
 import {
   Check,
   X,

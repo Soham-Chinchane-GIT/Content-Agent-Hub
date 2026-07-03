@@ -1,0 +1,57 @@
+#1 - Migrate to FastAPI + MySQL & Fix Image Generation
+What & Why
+The current backend is Express (Node.js) with PostgreSQL + Drizzle ORM. The user requires a FastAPI (Python) backend with MySQL + SQLAlchemy. Additionally, AI image generation is broken — the Pollinations.ai integration uses a HEAD request that returns 200 before the image is actually rendered, so URLs resolve empty for the frontend. This task migrates the full backend and fixes image generation.
+
+Done looks like
+The API server runs FastAPI on Python with Uvicorn, accessible at /api
+All existing routes work: projects CRUD, asset management, dashboard stats, generation trigger, regenerate asset
+MySQL database stores all data via SQLAlchemy models (projects, platform_configs, generation_jobs, assets)
+AI image generation reliably produces images — using Pollinations.ai with a GET-based fetch (not HEAD) and a fallback placeholder, or switching to a more reliable free endpoint
+The React frontend continues to work unchanged (or with minimal Axios-based API call updates if the generated hooks are removed)
+python-dotenv reads DATABASE_URL (MySQL format: mysql+pymysql://...) and OPENROUTER_API_KEY from environment
+Multi-agent orchestration (Campaign Brief, Platform Strategy, Copywriter, Hashtag, Creative Director, Image, Video, Quality Review agents) is preserved in FastAPI background tasks
+Out of scope
+Changing the React/Vite frontend design or page structure
+Adding new AI agents or marketing features
+Deployment configuration changes
+Replacing OpenRouter for text generation
+Steps
+Replace the API server artifact with a FastAPI app — Delete artifacts/api-server/src Node.js code. Create a new Python FastAPI app in artifacts/api-server/ with main.py as entry point, requirements.txt (fastapi, uvicorn, sqlalchemy, pymysql, python-dotenv, pydantic, python-multipart, aiofiles, httpx), and a Procfile/workflow that runs uvicorn main:app --host 0.0.0.0 --port $PORT. Configure CORS middleware for all origins.
+
+Define SQLAlchemy models for MySQL — Create models.py with SQLAlchemy Base and ORM models matching the existing schema: Project, PlatformConfig, GenerationJob, Asset. Use JSON type for campaign_brief, agent_log, and metadata columns. Use DATETIME for timestamps with server defaults.
+
+Create Pydantic schemas — Create schemas.py with Pydantic v2 models for request/response bodies: ProjectCreate, ProjectOut, AssetOut, DashboardStats, GenerationJobOut, PlatformConfigCreate. Mirror the fields from the existing OpenAPI spec so the frontend contract is unchanged.
+
+Create database session and migration util — Create database.py that reads DATABASE_URL from env, creates a SQLAlchemy engine with PyMySQL, and provides a get_db dependency for FastAPI routes. On startup, call Base.metadata.create_all(engine) to auto-create tables if they don't exist.
+
+Port all API routes — Create routers/projects.py, routers/assets.py, and routers/dashboard.py matching the current Express routes:
+
+POST /api/projects, GET /api/projects, GET /api/projects/:id, DELETE /api/projects/:id
+POST /api/projects/:id/generate — triggers background task for content generation
+GET /api/projects/:id/jobs, GET /api/projects/:id/assets
+POST /api/assets/:id/approve, POST /api/assets/:id/reject, POST /api/assets/:id/regenerate
+GET /api/dashboard/stats
+GET /api/health
+Port the multi-agent engine to Python — Create agent_engine.py with async functions for each agent: call_openrouter(), agent_campaign_brief(), agent_platform_strategy(), agent_copywriter(), agent_hashtags(), agent_creative_prompt(), agent_image(), agent_video(), agent_quality_review(), and generate_content() as the orchestrator. Run the full generation pipeline as a FastAPI BackgroundTask.
+
+Fix image generation — In agent_engine.py, replace the HEAD-request approach with an actual GET request using httpx.AsyncClient with a 30-second timeout to Pollinations.ai. On any failure or timeout, use a deterministic placeholder URL from https://placehold.co/{width}x{height} so the asset is never stuck with a broken image. Log warnings on Pollinations failures.
+
+Update frontend API calls — In artifacts/studio, replace the generated @workspace/api-client-react hook imports with direct axios calls (or a thin custom useQuery/useMutation wrapper using the existing React Query setup). The API base path stays /api. Remove the now-unused lib packages (api-spec, api-zod, api-client-react) from the studio's dependencies if they no longer compile cleanly against the new backend.
+
+Update the workflow — Update the api-server workflow to run uvicorn main:app --host 0.0.0.0 --port $PORT --app-dir artifacts/api-server and set DATABASE_URL to point at the MySQL instance. Verify the health endpoint responds before marking done.
+
+Relevant files
+artifacts/api-server/src/lib/agentEngine.ts
+artifacts/api-server/src/routes/projects.ts
+artifacts/api-server/src/routes/assets.ts
+artifacts/api-server/src/routes/dashboard.ts
+artifacts/api-server/src/app.ts
+lib/db/src/schema/projects.ts
+lib/db/src/schema/assets.ts
+lib/db/src/schema/generationJobs.ts
+lib/db/src/schema/platforms.ts
+lib/api-spec/openapi.yaml
+artifacts/studio/src/pages/create-project.tsx
+artifacts/studio/src/pages/review.tsx
+artifacts/studio/src/pages/project-detail.tsx
+artifacts/studio/src/pages/dashboard.tsx
