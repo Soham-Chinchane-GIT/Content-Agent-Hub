@@ -17,13 +17,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(projects.router)
-app.include_router(assets.router)
-app.include_router(dashboard.router)
+app.include_router(projects.router, prefix="/api")
+app.include_router(assets.router, prefix="/api")
+app.include_router(dashboard.router, prefix="/api")
+
+
+@app.get("/api/healthz")
+def health_check():
+    return {"status": "ok"}
 
 
 @app.get("/healthz")
-def health_check():
+def health_check_root():
     return {"status": "ok"}
 
 

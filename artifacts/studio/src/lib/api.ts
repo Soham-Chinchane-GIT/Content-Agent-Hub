@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:80/api",
+  baseURL: "/api",
   headers: { "Content-Type": "application/json" },
 });
 
@@ -48,10 +48,10 @@ export const assetsApi = {
   get: (id: number) => get<any>(`/assets/${id}`),
   update: (id: number, data: any) => patch<any>(`/assets/${id}`, data),
   regenerate: (id: number, customPrompt?: string) =>
-    post<any>(`/assets/${id}/regenerate", { customPrompt }),
+    post<any>(`/assets/${id}/regenerate`, { customPrompt }),
   approve: (id: number) => post<any>(`/assets/${id}/approve`),
   reject: (id: number, reason?: string) =>
-    post<any>(`/assets/${id}/reject", { reason }),
+    post<any>(`/assets/${id}/reject`, { reason }),
   download: (id: number) => `/api/assets/${id}/download`,
 };
 

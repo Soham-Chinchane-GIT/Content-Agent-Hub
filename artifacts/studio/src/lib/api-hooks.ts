@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { projectsApi, assetsApi, dashboardApi } from "./api";
+import type { Project, Asset, GenerationJob, PlatformConfig, CampaignBrief, ProjectSummary, DashboardStats } from "./api-types";
 
 const projectKeys = {
   all: ["projects"] as const,
@@ -21,9 +22,9 @@ const dashboardKeys = {
   summary: ["dashboard", "summary"] as const,
 };
 
-// Query hooks
+// Query hooks (explicit return types for useQuery data)
 export function useListProjects(options?: any) {
-  return useQuery({
+  return useQuery<Project[]>({
     queryKey: projectKeys.list(),
     queryFn: projectsApi.list,
     ...options,
@@ -31,7 +32,7 @@ export function useListProjects(options?: any) {
 }
 
 export function useGetProject(id: number, options?: any) {
-  return useQuery({
+  return useQuery<Project>({
     queryKey: projectKeys.detail(id),
     queryFn: () => projectsApi.get(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -40,7 +41,7 @@ export function useGetProject(id: number, options?: any) {
 }
 
 export function useGetProjectPlatforms(id: number, options?: any) {
-  return useQuery({
+  return useQuery<PlatformConfig[]>({
     queryKey: projectKeys.platforms(id),
     queryFn: () => projectsApi.platforms(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -49,7 +50,7 @@ export function useGetProjectPlatforms(id: number, options?: any) {
 }
 
 export function useListProjectJobs(id: number, options?: any) {
-  return useQuery({
+  return useQuery<GenerationJob[]>({
     queryKey: projectKeys.jobs(id),
     queryFn: () => projectsApi.jobs(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -59,7 +60,7 @@ export function useListProjectJobs(id: number, options?: any) {
 }
 
 export function useGetProjectSummary(id: number, options?: any) {
-  return useQuery({
+  return useQuery<ProjectSummary>({
     queryKey: projectKeys.summary(id),
     queryFn: () => projectsApi.summary(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -68,7 +69,7 @@ export function useGetProjectSummary(id: number, options?: any) {
 }
 
 export function useGetCampaignBrief(id: number, options?: any) {
-  return useQuery({
+  return useQuery<CampaignBrief>({
     queryKey: projectKeys.brief(id),
     queryFn: () => projectsApi.brief(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -77,7 +78,7 @@ export function useGetCampaignBrief(id: number, options?: any) {
 }
 
 export function useListProjectAssets(id: number, options?: any) {
-  return useQuery({
+  return useQuery<Asset[]>({
     queryKey: projectKeys.assets(id),
     queryFn: () => projectsApi.assets(id),
     enabled: !!id && options?.query?.enabled !== false,
@@ -86,7 +87,7 @@ export function useListProjectAssets(id: number, options?: any) {
 }
 
 export function useGetDashboardSummary() {
-  return useQuery({
+  return useQuery<DashboardStats>({
     queryKey: dashboardKeys.summary,
     queryFn: dashboardApi.summary,
   });
