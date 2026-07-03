@@ -85,7 +85,7 @@ const videoStyles = [
   "Product Showcase", "Cartoon", "Animated", "AI Influencer Style",
 ];
 
-const steps = [
+const allSteps = [
   "Project Details",
   "Select Platforms",
   "Content Types",
@@ -168,10 +168,16 @@ export default function CreateProject() {
     }
   };
 
+  const hasImageOrVideo = selectedPlatforms.some(
+    (p) => (platformContentTypes[p] || []).some((t) => t === "image" || t === "video")
+  );
+  const steps = hasImageOrVideo ? allSteps : allSteps.filter((_, i) => i !== 3);
+  const totalSteps = steps.length;
+
   const step1Valid = form.name && form.productName && form.productDescription && form.industry && form.targetAudience && form.country && form.language && form.brandTone && form.marketingGoal;
   const step2Valid = selectedPlatforms.length > 0;
   const step3Valid = selectedPlatforms.every((p) => (platformContentTypes[p]?.length || 0) > 0);
-  const step4Valid = form.imageStyle || form.videoStyle || true;
+  const step4Valid = !hasImageOrVideo || !!(form.imageStyle || form.videoStyle);
 
   const stepValid = [step1Valid, step2Valid, step3Valid, step4Valid, true][step - 1];
 
@@ -180,7 +186,7 @@ export default function CreateProject() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Create Project</h1>
         <p className="text-muted-foreground text-sm mt-0.5">
-          Step {step} of {steps.length}: {steps[step - 1]}
+          Step {step} of {totalSteps}: {steps[step - 1]}
         </p>
       </div>
 
@@ -354,8 +360,8 @@ export default function CreateProject() {
           </div>
         )}
 
-        {/* Step 4: Rendering Style */}
-        {step === 4 && (
+        {/* Step 4: Rendering Style (only when image or video selected) */}
+        {step === 4 && hasImageOrVideo && (
           <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-xs">Image Style</Label>
@@ -437,8 +443,8 @@ export default function CreateProject() {
           <ChevronLeft className="w-4 h-4 mr-1" />
           Back
         </Button>
-        {step < 5 && (
-          <Button onClick={() => setStep((s) => Math.min(5, s + 1))} disabled={!stepValid}>
+        {step < totalSteps && (
+          <Button onClick={() => setStep((s) => Math.min(totalSteps, s + 1))} disabled={!stepValid}>
             Next
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
